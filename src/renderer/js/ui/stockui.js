@@ -8,7 +8,7 @@ import { can } from '../state.js';
 import { menu } from './popover.js';
 import { toast, toastError } from './toast.js';
 import * as fmt from './format.js';
-import { select } from './form.js';
+import { select, input } from './form.js';
 import { numberInput } from './custom-stepper.js';
 
 export { numberInput };
@@ -208,7 +208,7 @@ export function filterSelect(options, onChange, { value = '', width = '170px', l
 }
 
 export function dateFilter(onChange, label) {
-  const el = h('input.input', { type: 'date', style: { width: '150px' }, 'aria-label': label });
+  const el = input({ type: 'date', style: { width: '150px' }, 'aria-label': label });
   el.addEventListener('change', () => onChange(el.value));
   return el;
 }

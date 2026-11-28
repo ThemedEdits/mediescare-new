@@ -14,6 +14,9 @@ import { updateWindowTitle, recordNav } from './nav-history.js';
 
 let mainEl = null;
 let navEl = null;
+let navWrap = null;
+let fadeTop = null;
+let fadeBottom = null;
 let indicatorPill = null;
 let navResizeObserver = null;
 let shellEl = null;
@@ -26,6 +29,28 @@ let bellEl = null;
 let updateChip = null;
 let bellTimer = null;
 let notes = { items: [], unread: 0 };
+
+export function updateSidebarFades() {
+  if (!navEl || !fadeTop || !fadeBottom) return;
+  const scrollTop = navEl.scrollTop;
+  const scrollHeight = navEl.scrollHeight;
+  const clientHeight = navEl.clientHeight;
+
+  // Show top fade only if we have scrolled down (can scroll up)
+  fadeTop.classList.toggle('visible', scrollTop > 4);
+
+  // Show bottom fade only if there is content below (can scroll down)
+  const canScrollDown = scrollHeight - scrollTop - clientHeight > 4;
+  fadeBottom.classList.toggle('visible', canScrollDown);
+}
+
+export function toggleSidebar() {
+  if (!shellEl) return;
+  shellEl.classList.toggle('nav-collapsed');
+  updateNavIndicator(false);
+  setTimeout(() => updateNavIndicator(false), 50);
+  try { localStorage.setItem('navCollapsed', shellEl.classList.contains('nav-collapsed') ? '1' : '0'); } catch (_) { /* not important */ }
+}
 
 const NOTE_ICON = { critical: 'alertCircle', warning: 'alert', info: 'info' };
 
@@ -123,32 +148,102 @@ export function renderShell(root, { onSignOut, onSessionChange }) {
     } catch (err) { toastError(err); }
   });
 
-  syncChip = h('button.top-chip', { type: 'button', 'aria-label': t('shell.syncTitle'), id: 'sync-chip' });
+  syncChip = h('button.top-chip.sync-chip-compact', { type: 'button', 'aria-label': t('shell.syncTitle'), id: 'sync-chip' });
   let lastStatus = null;
+
+  const renderWifiIcon = (stateClass) => {
+    const wrap = h('span.wifi-indicator', { class: stateClass });
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'wifi-svg');
+    svg.setAttribute('aria-hidden', 'true');
+
+    // Dot at center bottom (x: 12, y: 20)
+    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    dot.setAttribute('cx', '12');
+    dot.setAttribute('cy', '19.5');
+    dot.setAttribute('r', '1.6');
+    dot.setAttribute('class', 'wifi-dot');
+
+    // Inner arc (radius ~5)
+    const arc1 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    arc1.setAttribute('d', 'M8.5 15.5a5 5 0 0 1 7 0');
+    arc1.setAttribute('class', 'wifi-arc wifi-arc-1');
+
+    // Middle arc (radius ~9)
+    const arc2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    arc2.setAttribute('d', 'M5.5 11.5a9.2 9.2 0 0 1 13 0');
+    arc2.setAttribute('class', 'wifi-arc wifi-arc-2');
+
+    // Outer arc (radius ~13)
+    const arc3 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    arc3.setAttribute('d', 'M2.5 7.5a13.5 13.5 0 0 1 19 0');
+    arc3.setAttribute('class', 'wifi-arc wifi-arc-3');
+
+    svg.append(arc3, arc2, arc1, dot);
+    wrap.append(svg);
+    return wrap;
+  };
+
   syncChip.addEventListener('click', () => {
     if (isPopoverOpen(syncChip)) { closePopover(); return; }
+    const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
     const s = lastStatus;
+    let worst = s ? (['error', 'offline', 'syncing', 'synced', 'not_set_up'].find((st) => [s.lan.state, s.cloud.state].includes(st)) || 'not_set_up') : 'not_set_up';
+    if (!isOnline && worst === 'synced') worst = 'offline';
+
+    const pendingTotal = s ? ((s.lan.pending || 0) + (s.cloud.pending || 0)) : 0;
+    const overallStateText = t(`syncState.${worst}`) + (pendingTotal ? ` (${pendingTotal})` : '');
+
     const line = (name, ch) => h('div.row', h('span.dot', { class: SYNC_DOT[ch.state] || '' }), h('strong', name), h('span.small.muted', t(`syncState.${ch.state}`)),
       h('span.spacer'), ch.pending ? h('span.small', t('shell.syncPending', { n: ch.pending })) : null);
+
     popover(syncChip, h('div.stack.tight', { style: { padding: '8px 10px' } },
+      h('div.row', { style: { borderBottom: '1px solid var(--border)', paddingBottom: '6px', marginBottom: '2px' } },
+        h('strong', t('shell.syncTitle')),
+        h('span.spacer'),
+        h('span.small.muted', { style: { color: worst === 'error' ? 'var(--danger)' : worst === 'synced' ? 'var(--success)' : '' } }, overallStateText)),
       s ? line(t('sync.lan'), s.lan) : null, s ? line(t('sync.cloud'), s.cloud) : null,
       s && s.conflicts ? h('p.small', { style: { color: 'var(--warning)' } }, t('sync.conflictsWaiting', { n: s.conflicts })) : null,
       s && s.clockWarning ? h('p.small', { style: { color: 'var(--danger)' } }, t('sync.clockWarning')) : null,
       can('sync.view') ? h('a.btn.sm', { href: '#/sync', onclick: () => closePopover() }, t('sync.open')) : null), { width: 360 });
   });
-  // The top bar shows the live sync state, refreshed every 15 seconds.
+
+  // The top bar shows the live animated wifi icon and updates immediately on wifi changes or sync status.
   const paintStatus = (s) => {
-    lastStatus = s;
-    const worst = ['error', 'offline', 'syncing', 'synced', 'not_set_up'].find((st) => [s.lan.state, s.cloud.state].includes(st)) || 'not_set_up';
-    const pendingTotal = (s.lan.pending || 0) + (s.cloud.pending || 0);
-    syncChip.replaceChildren(icon(worst === 'synced' || worst === 'syncing' ? 'cloud' : 'cloudOff', 'sm'),
-      h('span.two-line', h('span.label', t('shell.syncTitle')), h('span.value', { style: { color: worst === 'error' ? 'var(--danger)' : '' } }, t(`syncState.${worst}`) + (pendingTotal ? ` (${pendingTotal})` : ''))));
+    if (s) lastStatus = s;
+    else s = lastStatus;
+
+    const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    let worst = s ? (['error', 'offline', 'syncing', 'synced', 'not_set_up'].find((st) => [s.lan.state, s.cloud.state].includes(st)) || 'not_set_up') : 'not_set_up';
+    if (!isOnline && worst === 'synced') worst = 'offline';
+
+    const pendingTotal = s ? ((s.lan.pending || 0) + (s.cloud.pending || 0)) : 0;
+    const stateLabel = t(`syncState.${worst}`) + (pendingTotal ? ` (${pendingTotal})` : '');
+    const animClass = worst === 'synced' ? 'connected' : worst;
+    syncChip.setAttribute('title', `${t('shell.syncTitle')}: ${stateLabel}`);
+    syncChip.setAttribute('aria-label', `${t('shell.syncTitle')}: ${stateLabel}`);
+    syncChip.replaceChildren(
+      renderWifiIcon(animClass),
+      h('span.sr-only', `${t('shell.syncTitle')}: ${stateLabel}`)
+    );
   };
-  syncChip.replaceChildren(icon('cloud', 'sm'), h('span.two-line', h('span.label', t('shell.syncTitle')), h('span.value.faint', t('common.loading'))));
+
+  syncChip.setAttribute('title', `${t('shell.syncTitle')}: ${t('common.loading')}`);
+  syncChip.replaceChildren(
+    renderWifiIcon('offline'),
+    h('span.sr-only', `${t('shell.syncTitle')}: ${t('common.loading')}`)
+  );
   const refreshStatus = () => call('sync.status').then(paintStatus).catch(() => {});
   refreshStatus();
   clearInterval(statusTimer);
-  statusTimer = setInterval(() => { if (document.body.contains(syncChip)) refreshStatus(); else clearInterval(statusTimer); }, 15000);
+  statusTimer = setInterval(() => { if (document.body.contains(syncChip)) refreshStatus(); else clearInterval(statusTimer); }, 5000);
+
+  // Instantly react to device network online/offline events
+  const onNetOnline = () => { paintStatus(); refreshStatus(); };
+  const onNetOffline = () => { paintStatus(); refreshStatus(); };
+  window.addEventListener('online', onNetOnline);
+  window.addEventListener('offline', onNetOffline);
 
   const bell = h('button.btn.ghost.icon-only', { type: 'button', 'aria-label': t('shell.notifications'), id: 'bell', style: { position: 'relative' } }, icon('bell'));
   bellEl = bell;
@@ -184,6 +279,14 @@ export function renderShell(root, { onSignOut, onSessionChange }) {
 
   indicatorPill = h('div.nav-indicator-pill', { 'aria-hidden': 'true' });
   navEl = h('nav.sidebar', { 'aria-label': 'Main menu' }, indicatorPill);
+  fadeTop = h('div.sidebar-fade-top', { 'aria-hidden': 'true' });
+  fadeBottom = h('div.sidebar-fade-bottom', { 'aria-hidden': 'true' });
+  navWrap = h('div.sidebar-wrap', fadeTop, navEl, fadeBottom);
+
+  navEl.addEventListener('scroll', () => {
+    updateSidebarFades();
+  }, { passive: true });
+
   navEl.addEventListener('click', (e) => {
     const item = e.target.closest('.nav-item');
     if (item && navEl.contains(item)) {
@@ -199,19 +302,16 @@ export function renderShell(root, { onSignOut, onSessionChange }) {
   if (typeof ResizeObserver !== 'undefined') {
     navResizeObserver = new ResizeObserver(() => {
       updateNavIndicator(false);
+      updateSidebarFades();
     });
     navResizeObserver.observe(navEl);
   }
   mainEl = h('main.main', { id: 'main', tabindex: '-1' });
-  shellEl = h('div.shell', { class: navCollapsed() ? 'nav-collapsed' : '' }, topbar, navEl, mainEl);
-  toggleNav.addEventListener('click', () => {
-    shellEl.classList.toggle('nav-collapsed');
-    updateNavIndicator(false);
-    setTimeout(() => updateNavIndicator(false), 50);
-    try { localStorage.setItem('navCollapsed', shellEl.classList.contains('nav-collapsed') ? '1' : '0'); } catch (_) { /* not important */ }
-  });
+  shellEl = h('div.shell', { class: navCollapsed() ? 'nav-collapsed' : '' }, topbar, navWrap, mainEl);
+  toggleNav.addEventListener('click', toggleSidebar);
   mount(root, shellEl);
   renderNav();
+  requestAnimationFrame(() => updateSidebarFades());
   return { route };
 }
 
@@ -400,6 +500,9 @@ export function destroyShell() {
   if (cleanup) { try { cleanup(); } catch (_) { /* ignore */ } cleanup = null; }
   if (navResizeObserver) { navResizeObserver.disconnect(); navResizeObserver = null; }
   indicatorPill = null;
+  fadeTop = null;
+  fadeBottom = null;
+  navWrap = null;
   mainEl = null;
   navEl = null;
   shellEl = null;

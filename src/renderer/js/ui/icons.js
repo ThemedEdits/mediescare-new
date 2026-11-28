@@ -60,6 +60,7 @@ const PATHS = {
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   trendingUp: 'M23 6l-9.5 9.5-5-5L1 18M17 6h6v6',
   trendingDown: 'M23 18l-9.5-9.5-5 5L1 6M17 18h6v-6',
+  calendar: 'M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM16 2v4M8 2v4M3 10h18',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

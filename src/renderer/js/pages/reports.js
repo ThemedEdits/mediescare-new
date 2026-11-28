@@ -8,6 +8,7 @@ import { state, can } from '../state.js';
 import { toastError } from '../ui/toast.js';
 import { combobox } from '../ui/combobox.js';
 import { exportButton, printButton, filterSelect, productPicker, numberInput } from '../ui/stockui.js';
+import { input } from '../ui/form.js';
 import { lineChart, barChart, chartCard } from '../ui/charts.js';
 import * as fmt from '../ui/format.js';
 
@@ -54,8 +55,8 @@ export function datePresets() {
 // A row of date controls: preset select plus from/to dates. Calls onChange({ from, to }).
 export function rangeControls(f, onChange) {
   const presets = datePresets();
-  const fromEl = h('input.input', { type: 'date', value: f.from, style: { width: '150px' }, 'aria-label': t('common.from') });
-  const toEl = h('input.input', { type: 'date', value: f.to, style: { width: '150px' }, 'aria-label': t('common.to') });
+  const fromEl = input({ type: 'date', value: f.from, style: { width: '150px' }, 'aria-label': t('common.from') });
+  const toEl = input({ type: 'date', value: f.to, style: { width: '150px' }, 'aria-label': t('common.to') });
   const match = presets.find((p) => p.from === f.from && p.to === f.to);
   const sel = filterSelect([...presets.map((p) => ({ value: p.key, label: p.label })), { value: 'custom', label: t('range.custom') }], (v) => {
     const p = presets.find((x) => x.key === v);

@@ -7,6 +7,16 @@ const pad = (n) => String(n).padStart(2, '0');
 
 export function date(iso) {
   if (!iso) return '';
+  if (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso.trim())) {
+    const [year, month, day] = iso.trim().split('-');
+    const mNum = parseInt(month, 10) - 1;
+    switch (settings().dateFormat) {
+      case 'MM/DD/YYYY': return `${month}/${day}/${year}`;
+      case 'YYYY-MM-DD': return `${year}-${month}-${day}`;
+      case 'DD-MMM-YYYY': return `${day}-${MONTHS[mNum] || month}-${year}`;
+      default: return `${day}/${month}/${year}`;
+    }
+  }
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const day = pad(d.getDate());

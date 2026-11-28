@@ -5,7 +5,7 @@ import { h, mount } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { t } from '../strings/index.js';
 import { call } from '../api.js';
-import { can, state } from '../state.js';
+import { can, state, settings } from '../state.js';
 import { openModal, confirm } from '../ui/modal.js';
 import { Form, fieldText, input, textarea, select, busy, numberInput } from '../ui/form.js';
 import { toast, toastError } from '../ui/toast.js';
@@ -578,6 +578,9 @@ export async function render(page, { navigate }) {
 
   async function done(res, shouldPrint = false) {
     lastSaleId = res.id;
+    const customer = cart.customer;
+    const prescription = cart.prescription;
+    const lines = [...cart.lines];
     newBill(false);
     pushDisplay({ nets: [], total: res.total }, res.change, t('pos.thanks'));
     let printed = false;
@@ -595,6 +598,63 @@ export async function render(page, { navigate }) {
     toast(msg, { type: 'success', title: t('pos.saleTitle') });
     loadShift();
     focusSearch();
+    sendWhatsAppReceipt(res, customer, prescription, lines);
+  }
+
+  function sendWhatsAppReceipt(res, customer, prescription, lines) {
+    const s = settings();
+    if (s.whatsappEnabled === false) return;
+
+    const rawPhone = (customer && customer.phone) || (prescription && prescription.patientPhone) || '';
+    if (!rawPhone || typeof rawPhone !== 'string') return;
+
+    let cleanPhone = rawPhone.replace(/\D/g, '');
+    if (!cleanPhone) return;
+    if (cleanPhone.startsWith('00')) cleanPhone = cleanPhone.slice(2);
+    else if (cleanPhone.startsWith('0') && cleanPhone.length === 11) cleanPhone = '92' + cleanPhone.slice(1);
+    else if (cleanPhone.length === 10 && cleanPhone.startsWith('3')) cleanPhone = '92' + cleanPhone;
+
+    const customerName = (customer && customer.name) || (prescription && prescription.patientName) || 'Customer';
+    const now = new Date();
+    const dateStr = fmt.date(now.toISOString());
+    const timeStr = fmt.time(now.toISOString());
+    const totalStr = fmt.money(res.total, { symbol: false });
+    const paidStr = fmt.money(res.paid, { symbol: false });
+    const changeStr = fmt.money(res.change, { symbol: false });
+    const itemsCount = String(lines.length);
+    const itemsSummary = lines.map((l) => `${l.label} (${qtyText(l.qty, l.product)})`).join(', ');
+    const branchName = (state.me && state.me.branch && state.me.branch.name) || '';
+    const branchPhone = (state.me && state.me.branch && state.me.branch.phone) || '';
+    const orgName = (state.app && state.app.org && state.app.org.name) || 'Mediescare';
+
+    const defaultTpl = 'Thank you for shopping with {org_name}!\nBill #{bill_no}\nDate: {date} {time}\nItems: {items_count}\nTotal: Rs {total_amount}\nPaid: Rs {paid_amount}\nChange: Rs {change_amount}\nBranch: {branch_name}\nHave a healthy day!';
+    const template = s.whatsappTemplate || defaultTpl;
+
+    const vars = {
+      customer_name: customerName,
+      customer_phone: rawPhone,
+      bill_no: res.docNo,
+      date: dateStr,
+      time: timeStr,
+      total_amount: totalStr,
+      paid_amount: paidStr,
+      change_amount: changeStr,
+      items_count: itemsCount,
+      items_summary: itemsSummary,
+      branch_name: branchName,
+      branch_phone: branchPhone,
+      org_name: orgName,
+    };
+
+    let text = template;
+    for (const [k, v] of Object.entries(vars)) {
+      text = text.replaceAll(`{${k}}`, String(v ?? ''));
+    }
+
+    try {
+      const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank');
+    } catch (_) {}
   }
 
   async function labelsFor(saleId) {

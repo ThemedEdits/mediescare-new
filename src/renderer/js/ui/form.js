@@ -5,17 +5,25 @@ import { t } from '../strings/index.js';
 import { customSelect } from './custom-select.js';
 import { customStepper, numberInput } from './custom-stepper.js';
 
-export { customStepper, numberInput };
+import { customDatePicker } from './custom-datepicker.js';
+
+export { customStepper, numberInput, customDatePicker };
 
 export function input(props = {}) {
   if (props && props.type === 'number') {
     return customStepper(props);
   }
+  if (props && props.type === 'date') {
+    return customDatePicker(props);
+  }
   return h('input.input', { type: 'text', autocomplete: 'off', spellcheck: 'false', ...props });
 }
 
 export function textarea(props = {}) {
-  return h('textarea.input', { rows: 3, ...props });
+  const { value, ...rest } = props;
+  const el = h('textarea.input', { rows: 3, ...rest }, value ? String(value) : '');
+  if (value !== undefined && value !== null) el.value = String(value);
+  return el;
 }
 
 export function select(options, props = {}) {

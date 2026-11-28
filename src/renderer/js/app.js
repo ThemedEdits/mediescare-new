@@ -1,7 +1,7 @@
 // Screen entry point: decides between first-run setup, sign-in, forced password change and the main shell.
 import { call, onSignedOut } from './api.js';
 import { state, applyPrefs } from './state.js';
-import { renderShell, route, openPalette, openNotifications, destroyShell } from './shell.js';
+import { renderShell, route, openPalette, openNotifications, toggleSidebar, destroyShell } from './shell.js';
 import { loadShortcuts, actionFor } from './keys.js';
 import { navigate, findRoute, allowed } from './router.js';
 import { toast } from './ui/toast.js';
@@ -118,6 +118,7 @@ window.addEventListener('keydown', (e) => {
   if (!action) return;
   e.preventDefault();
   if (action === 'global.search') openPalette();
+  else if (action === 'global.sidebar') toggleSidebar();
   else if (action === 'global.notifications') openNotifications();
   else if (action === 'global.shortcuts') navigate('shortcuts');
   else if (action === 'global.signOut') signOut();

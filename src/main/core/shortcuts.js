@@ -5,6 +5,7 @@
 
 const ACTIONS = [
   { id: 'global.search', scope: 'global', label: 'Search everything', default: 'Ctrl+K' },
+  { id: 'global.sidebar', scope: 'global', label: 'Collapse or expand menu', default: 'Ctrl+Shift+S' },
   { id: 'global.notifications', scope: 'global', label: 'Open notifications', default: 'Alt+N' },
   { id: 'global.shortcuts', scope: 'global', label: 'Show keyboard shortcuts', default: 'Ctrl+/' },
   { id: 'global.signOut', scope: 'global', label: 'Sign out', default: 'Ctrl+Shift+L' },

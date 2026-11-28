@@ -28,6 +28,15 @@ const DEFINITIONS = {
   'security.lockoutMinutes': { type: 'int', default: 15, min: 1, max: 1440, label: 'Minutes an account stays locked', group: 'Security' },
   'security.autoLogoutMinutes': { type: 'int', default: 30, min: 0, max: 720, label: 'Sign out after this many idle minutes (0 = never)', group: 'Security', branch: true },
   'receipt.footer': { type: 'text', default: 'Thank you for your visit. Medicines once sold are returnable within 7 days with the receipt.', max: 300, label: 'Receipt footer message', group: 'Receipt', branch: true },
+  'whatsapp.enabled': { type: 'bool', default: true, label: 'Send WhatsApp receipt automatically on completed sale', group: 'WhatsApp', branch: true },
+  'whatsapp.template': {
+    type: 'text',
+    default: 'Thank you for shopping with {org_name}!\nBill #{bill_no}\nDate: {date} {time}\nItems: {items_count}\nTotal: Rs {total_amount}\nPaid: Rs {paid_amount}\nChange: Rs {change_amount}\nBranch: {branch_name}\nHave a healthy day!',
+    max: 2000,
+    label: 'WhatsApp receipt message template',
+    group: 'WhatsApp',
+    branch: true,
+  },
 };
 
 function coerce(key, value) {
@@ -65,16 +74,25 @@ function coerce(key, value) {
 function readAll(db, branchId) {
   const rows = db.prepare("SELECT scope, key, value FROM settings WHERE scope = 'global' OR scope = ?").all(branchId || '');
   const values = {};
+  const globalValues = {};
   const overridden = {};
-  for (const [key, def] of Object.entries(DEFINITIONS)) values[key] = def.default;
-  for (const r of rows.filter((x) => x.scope === 'global')) if (DEFINITIONS[r.key]) values[r.key] = JSON.parse(r.value);
+  for (const [key, def] of Object.entries(DEFINITIONS)) {
+    values[key] = def.default;
+    globalValues[key] = def.default;
+  }
+  for (const r of rows.filter((x) => x.scope === 'global')) {
+    if (DEFINITIONS[r.key]) {
+      values[r.key] = JSON.parse(r.value);
+      globalValues[r.key] = JSON.parse(r.value);
+    }
+  }
   for (const r of rows.filter((x) => x.scope !== 'global')) {
     if (DEFINITIONS[r.key] && DEFINITIONS[r.key].branch) {
       values[r.key] = JSON.parse(r.value);
       overridden[r.key] = true;
     }
   }
-  return { values, overridden };
+  return { values, globalValues, overridden };
 }
 
 function get(db, key, branchId) {
@@ -102,19 +120,21 @@ function writeValue(db, actor, scope, key, value) {
 }
 
 function register(define) {
-  define('settings.get', { perm: 'settings.view' }, (ctx) => {
-    const { values, overridden } = readAll(ctx.db, ctx.branchId);
+  define('settings.get', { perm: ['settings.view', 'whatsapp.toggle', 'whatsapp.template'] }, (ctx) => {
+    const { values, globalValues, overridden } = readAll(ctx.db, ctx.branchId);
     const org = ctx.db.prepare('SELECT name, code FROM org LIMIT 1').get();
     return {
-      values, overridden, org,
+      values, globalValues, overridden, org,
       definitions: Object.entries(DEFINITIONS).map(([key, d]) => ({ key, ...d })),
       canEditGlobal: ctx.can('settings.edit') && ctx.can('branches.view_all'),
       canEditBranch: ctx.can('settings.edit'),
+      canToggleWhatsApp: ctx.can('settings.edit') || ctx.can('whatsapp.toggle'),
+      canEditWhatsAppTemplate: ctx.can('settings.edit') || ctx.can('whatsapp.template'),
     };
   });
 
   // params: { scope: 'global' | 'branch', values: { key: value }, orgName?, clear?: [keys] }
-  define('settings.update', { perm: 'settings.edit' }, (ctx, params) => {
+  define('settings.update', { perm: ['settings.edit', 'whatsapp.toggle', 'whatsapp.template'] }, (ctx, params) => {
     const scope = params && params.scope === 'branch' ? ctx.branchId : 'global';
     if (scope === 'global' && !ctx.can('branches.view_all')) fail('FORBIDDEN', 'error.noPermission');
     const values = (params && params.values) || {};
@@ -124,11 +144,18 @@ function register(define) {
       const def = DEFINITIONS[key];
       if (!def || def.readOnly) fail('FORBIDDEN', 'error.readOnly');
       if (scope !== 'global' && !def.branch) fail('FORBIDDEN', 'error.readOnly');
+      if (key === 'whatsapp.enabled') {
+        if (!ctx.can('settings.edit') && !ctx.can('whatsapp.toggle')) fail('FORBIDDEN', 'error.noPermission');
+      } else if (key === 'whatsapp.template') {
+        if (!ctx.can('settings.edit') && !ctx.can('whatsapp.template')) fail('FORBIDDEN', 'error.noPermission');
+      } else if (!ctx.can('settings.edit')) {
+        fail('FORBIDDEN', 'error.noPermission');
+      }
       prepared[key] = coerce(key, raw);
     }
     let orgName = null;
     if (params && params.orgName !== undefined) {
-      if (scope !== 'global') fail('FORBIDDEN', 'error.readOnly');
+      if (scope !== 'global' || !ctx.can('settings.edit')) fail('FORBIDDEN', 'error.noPermission');
       orgName = String(params.orgName || '').trim();
       if (!orgName) invalid('orgName', 'error.required', { field: 'Organisation name' });
       if (orgName.length > 120) invalid('orgName', 'error.tooLong', { field: 'Organisation name', max: 120 });
@@ -170,6 +197,8 @@ function publicSettings(db, branchId) {
     autoLogoutMinutes: values['security.autoLogoutMinutes'],
     minPasswordLength: values['security.minPasswordLength'],
     nearExpiryDays: values['expiry.nearDays'],
+    whatsappEnabled: values['whatsapp.enabled'],
+    whatsappTemplate: values['whatsapp.template'],
   };
 }
 

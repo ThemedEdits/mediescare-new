@@ -370,6 +370,8 @@ const SPECIAL = [
   { key: 'sync.manual', label: 'Run sync manually' },
   { key: 'backups.restore', label: 'Restore a backup' },
   { key: 'shortcuts.others', label: 'Edit keyboard shortcuts of other users' },
+  { key: 'whatsapp.toggle', label: 'Turn automatic WhatsApp notifications on or off' },
+  { key: 'whatsapp.template', label: 'Edit WhatsApp notification message template' },
 ];
 
 const ALL = [
@@ -422,6 +424,7 @@ const DEFAULT_ROLES = [
       'cost.view', 'discount.above_limit', 'price.override', 'sales.credit', 'sales.void', 'sales.return',
       'sales.reprint', 'payments.edit_date', 'transfers.dispatch', 'transfers.receive', 'prices.branch_override',
       'reports.financial', 'sync.manual', 'backups.restore', 'shortcuts.others',
+      'whatsapp.toggle', 'whatsapp.template',
     ],
   },
   {
