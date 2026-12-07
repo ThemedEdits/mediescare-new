@@ -42,6 +42,14 @@ function list(ctx) {
     add('approvals.pending', 'info', 'Waiting for your approval', `${waiting.length} request(s) wait for a decision.`, waiting.length,
       can('approvals.view', 'approvals.approve') ? { path: 'approvals' } : { path: 'adjustments' }, waiting.map((x) => x.id).sort().join(',').slice(-60));
   }
+  if (can('online_orders.view')) {
+    const n = db.prepare("SELECT COUNT(*) AS n, MAX(placed_at) AS at FROM online_orders WHERE branch_id = ? AND status IN ('new', 'under_review')").get(b);
+    add('onlineOrders.pending', 'info', 'Online orders waiting', `${n.n} online order(s) / prescription(s) need pharmacist verification or packing.`, n.n, { path: 'online-orders' }, n.at || '');
+  }
+  if (can('customer_inquiries.view')) {
+    const n = db.prepare("SELECT COUNT(*) AS n, MAX(submitted_at) AS at FROM customer_inquiries WHERE branch_id = ? AND status = 'new'").get(b);
+    add('customerInquiries.new', 'info', 'Customer inquiries waiting', `${n.n} website customer inquiry message(s) waiting for a response.`, n.n, { path: 'customer-inquiries' }, n.at || '');
+  }
   if (can('transfers.receive')) {
     const n = db.prepare("SELECT COUNT(*) AS n, MAX(updated_at) AS at FROM transfers WHERE to_branch_id = ? AND status = 'dispatched'").get(b);
     add('transfers.incoming', 'info', 'Transfers on the way', `${n.n} transfer(s) were sent to this branch and wait to be received.`, n.n, { path: 'transfers' }, n.at || '');

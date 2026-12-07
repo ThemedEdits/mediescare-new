@@ -236,8 +236,24 @@ test('head office setup requires cloud setup key when cloud is configured and re
   assert.equal(app2.isSetUp(), false);
   assert.equal(app2.db.prepare('SELECT COUNT(*) AS n FROM org').get().n, 0);
 
+  // Attempt duplicate Head Office registration from another PC with a DIFFERENT orgCode and valid setupKey
+  const app3 = makeApp();
+  app3.localSet('cloud_url', gw.url);
+  const c3 = client(app3);
+
+  err = await c3.fail('setup.createHeadOffice', {
+    orgName: 'Second Pharmacy', orgCode: 'BETA', branchName: 'Second HO', branchCode: 'HO2',
+    fullName: 'Owner 3', username: 'owner3', password: 'Owner#2026', confirmPassword: 'Owner#2026',
+    setupKey: 'SECRET123',
+  });
+  assert.equal(err.code, 'ORG_EXISTS');
+  assert.match(err.message, /already registered in the cloud/);
+  assert.equal(app3.isSetUp(), false);
+  assert.equal(app3.db.prepare('SELECT COUNT(*) AS n FROM org').get().n, 0);
+
   await gw.close();
   if (app1.sync) await app1.sync.stop();
   app1.close();
   app2.close();
+  app3.close();
 });

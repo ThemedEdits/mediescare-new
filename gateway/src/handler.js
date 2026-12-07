@@ -1,8 +1,8 @@
 'use strict';
 // Mediescare cloud gateway. Sits in front of Turso so the real database token never ships inside the app.
 // Each computer gets its own device token (only a hash is stored). A device may push and pull only its own branch's
-// operations plus shared ones; Head Office devices see every branch. Several organisations can share one gateway;
-// every row carries org_id.
+// operations plus shared ones; Head Office devices see every branch. This gateway serves one pharmacy organisation;
+// once registered, no other Head Office can be created.
 //
 // Runs as a Cloudflare Worker (worker.mjs) or a plain Node server (server.js). `env.db` is an adapter with
 // async all(sql, args), get(sql, args), run(sql, args) and batch([{ sql, args }]) (one transaction).
@@ -78,8 +78,9 @@ async function authenticate(db, request) {
 async function register(db, env, body) {
   if (env.SETUP_KEY && body.setupKey !== env.SETUP_KEY) return fail(403, 'SETUP_KEY', 'This copy of Mediescare is not allowed to register a new organisation.');
   for (const k of ['orgId', 'orgCode', 'deviceId', 'branchId']) if (typeof body[k] !== 'string' || !body[k]) return fail(400, 'BAD_REQUEST', `Missing ${k}.`);
-  const existing = await db.get('SELECT * FROM orgs WHERE code = ? COLLATE NOCASE', [body.orgCode]);
-  if (existing && existing.id !== body.orgId) return fail(409, 'ORG_CODE_TAKEN', 'Another organisation already uses this code in the cloud. Change the organisation code and try again.');
+  // Enforce a single organisation (one Head Office) per cloud database regardless of orgCode or setup key.
+  const existing = await db.get('SELECT * FROM orgs LIMIT 1');
+  if (existing && existing.id !== body.orgId) return fail(409, 'ORG_EXISTS', 'An organisation is already registered in this cloud database. Only one Head Office can exist.');
   if (existing) {
     // The same organisation registering again (for example the Head Office computer was replaced) needs a device
     // that already belongs to it; otherwise anyone could take over an organisation by its code.

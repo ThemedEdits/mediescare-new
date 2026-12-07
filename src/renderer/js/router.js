@@ -13,6 +13,8 @@ export const ROUTES = [
   // Selling
   { path: 'pos', title: () => t('nav.pos'), icon: 'cart', group: 'selling', perms: ['pos.view'], load: () => import('./pages/pos.js') },
   { path: 'sales', title: () => t('nav.sales'), icon: 'receipt', group: 'selling', perms: ['sales.view'], load: () => import('./pages/sales.js') },
+  { path: 'online-orders', title: () => t('nav.onlineOrders'), icon: 'globe', group: 'selling', perms: ['online_orders.view'], load: () => import('./pages/onlineorders.js') },
+  { path: 'customer-inquiries', title: () => t('nav.customerInquiries'), icon: 'mail', group: 'selling', perms: ['customer_inquiries.view'], load: () => import('./pages/customerinquiries.js') },
   { path: 'sale', title: () => t('nav.sale'), group: null, perms: ['sales.view', 'pos.view'], load: pick(() => import('./pages/sales.js'), 'renderDetail') },
   { path: 'customers', title: () => t('nav.customers'), icon: 'users', group: 'selling', perms: ['customers.view'], load: () => import('./pages/customers.js') },
   { path: 'customer', title: () => t('nav.customer'), group: null, perms: ['customers.view'], load: pick(() => import('./pages/customers.js'), 'renderDetail') },

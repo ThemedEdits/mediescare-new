@@ -68,7 +68,7 @@ export function moneyInput(props = {}) {
 // Type part of a name, generic name, SKU, or scan a barcode (Enter picks the barcode match at once).
 export function productPicker({ onPick, placeholder, autofocus = false, includeInactive = false } = {}) {
   const input = h('input.input', { type: 'text', placeholder: placeholder || t('stock.searchProduct'), autocomplete: 'off', spellcheck: 'false', autofocus, 'aria-label': t('stock.searchProduct') });
-  const list = h('div.combo-list', { hidden: true, role: 'listbox', style: { minWidth: '520px' } });
+  const list = h('div.combo-list', { hidden: true, role: 'listbox', style: { width: '100%', maxWidth: '100%', boxSizing: 'border-box' } });
   const wrap = h('div.combo', h('div.input-wrap', icon('search', 'sm'), input), list);
   let results = [];
   let active = 0;

@@ -37,6 +37,13 @@ const DEFINITIONS = {
     group: 'WhatsApp',
     branch: true,
   },
+  'store.enabled': { type: 'bool', default: true, label: 'Enable online storefront orders and catalog sync', group: 'Online Store', branch: true },
+  'store.websiteUrl': { type: 'text', default: '', max: 300, label: 'Online store website URL', group: 'Online Store' },
+  'store.bridgeToken': { type: 'text', default: '', max: 160, label: 'Website sync bridge secret token', group: 'Online Store' },
+  'store.autoSync': { type: 'bool', default: true, label: 'Sync catalog, stock, and online orders automatically', group: 'Online Store' },
+  'store.deliveryFeeRs': { type: 'int', default: 150, min: 0, max: 10000, label: 'Standard delivery fee (Rs)', group: 'Online Store', branch: true },
+  'store.freeDeliveryAboveRs': { type: 'int', default: 2500, min: 0, max: 1000000, label: 'Free delivery at or above (Rs, 0 = always charge)', group: 'Online Store', branch: true },
+  'store.whatsappNumber': { type: 'text', default: '', max: 30, label: 'Store WhatsApp order number', group: 'Online Store', branch: true },
 };
 
 function coerce(key, value) {

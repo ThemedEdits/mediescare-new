@@ -15,9 +15,11 @@ const { readOps, getCursor, setCursor, pending, logSync } = require('./ops');
 const PUSH_BATCH = 250;
 const PULL_BATCH = 300;
 const { LanServer } = require('./lan-server');
+const { runBridgeSync } = require('./store-bridge');
 
 const LAN_EVERY_MS = 4000;
 const CLOUD_EVERY_MS = 60000;
+const STORE_EVERY_MS = 15000;
 const MAX_BACKOFF_MS = 120000;
 const SKEW_WARN_MS = 2 * 60 * 1000;
 
@@ -35,10 +37,11 @@ class SyncEngine {
     this.autoStart = autoStart;
     this.lan = channelState();
     this.cloud = channelState();
+    this.store = channelState();
     this.server = null;
     this.timers = {};
     this.running = {};
-    this.failures = { lan: 0, cloud: 0 };
+    this.failures = { lan: 0, cloud: 0, store: 0 };
   }
 
   get db() { return this.app.db; }
@@ -103,6 +106,20 @@ class SyncEngine {
   async run(channel) {
     if (this.stopped || !this.app.db) return null;
     if (this.running[channel]) return this.running[channel];
+    if (channel === 'store') {
+      const job = (async () => {
+        try {
+          return await runBridgeSync(this.app, { fetchImpl: this.fetchImpl });
+        } catch (err) {
+          log.warn('Store bridge sync error', err && err.message);
+          return null;
+        } finally {
+          this.running.store = null;
+        }
+      })();
+      this.running.store = job;
+      return job;
+    }
     const st = this[channel];
     const peer = channel === 'lan' ? this.lanPeer() : this.cloudPeer();
     const peerName = channel === 'lan' ? 'lan' : 'cloud';
@@ -191,6 +208,17 @@ class SyncEngine {
     if (this.autoStart) {
       if (this.device.kind === 'client') this.schedule('lan', LAN_EVERY_MS);
       if (this.cloudPeer() || cloudUrl) this.schedule('cloud', CLOUD_EVERY_MS);
+      if (this.device.kind === 'primary') this.configureStoreAutoSync();
+    }
+  }
+
+  configureStoreAutoSync() {
+    clearTimeout(this.timers.store);
+    if (this.stopped || !this.autoStart || !this.device || this.device.kind !== 'primary') return;
+    const settingsSvc = require('../services/settings');
+    const vals = settingsSvc.readAll(this.db, this.device.branch_id).values;
+    if (vals['store.enabled'] && vals['store.websiteUrl'] && vals['store.autoSync']) {
+      this.schedule('store', STORE_EVERY_MS);
     }
   }
 

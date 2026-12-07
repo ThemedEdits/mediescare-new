@@ -59,6 +59,7 @@ export async function render(page, { navigate }) {
     can('stock.view') && { icon: 'clipboard', title: t('home.actionAdjust'), text: t('home.actionAdjustSub'), go: () => navigate('adjustments') },
     can('transfers.view') && { icon: 'switch', title: t('home.actionTransfers'), text: t('home.actionTransfersSub'), go: () => navigate('transfers') },
     can('sales.view') && { icon: 'receipt', title: t('home.actionSales'), text: t('home.actionSalesSub'), go: () => navigate('sales') },
+    can('customer_inquiries.view') && { icon: 'mail', title: t('home.actionInquiries'), text: t('home.actionInquiriesSub'), go: () => navigate('customer-inquiries') },
     can('customers.view') && { icon: 'users', title: t('home.actionCustomers'), text: t('home.actionCustomersSub'), go: () => navigate('customers') },
     can('expenses.view') && { icon: 'wallet', title: t('home.actionExpenses'), text: t('home.actionExpensesSub'), go: () => navigate('expenses') },
     can('reports.view') && { icon: 'list', title: t('home.actionReports'), text: t('home.actionReportsSub'), go: () => navigate('reports') },

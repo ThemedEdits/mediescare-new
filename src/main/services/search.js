@@ -42,6 +42,35 @@ function search(ctx, params) {
     add('sales', 'Bills', items);
     docExact(items);
   }
+  if (ctx.can('online_orders.view')) {
+    const rows = db.prepare(`SELECT id, order_no, customer_name, customer_phone, status, total, placed_at FROM online_orders
+      WHERE (order_no LIKE @pat ESCAPE '\\' OR customer_name LIKE @pat ESCAPE '\\' OR customer_phone LIKE @pat ESCAPE '\\' OR tracking_ref LIKE @pat ESCAPE '\\')
+      AND ${B('branch_id')} ORDER BY placed_at DESC LIMIT ${LIMIT}`).all(args);
+    const items = rows.map((o) => ({
+      id: o.id,
+      docNo: o.order_no,
+      title: o.order_no,
+      sub: `${o.customer_name} - ${o.customer_phone} (${o.status.replace('_', ' ')})`,
+      amount: o.total,
+      route: { path: 'online-orders', params: { id: o.id } },
+    }));
+    add('onlineOrders', 'Online orders', items);
+    docExact(items);
+  }
+  if (ctx.can('customer_inquiries.view')) {
+    const rows = db.prepare(`SELECT id, inquiry_no, customer_name, phone, email, status, submitted_at FROM customer_inquiries
+      WHERE (inquiry_no LIKE @pat ESCAPE '\\' OR customer_name LIKE @pat ESCAPE '\\' OR phone LIKE @pat ESCAPE '\\' OR email LIKE @pat ESCAPE '\\' OR message LIKE @pat ESCAPE '\\')
+      AND ${B('branch_id')} ORDER BY submitted_at DESC LIMIT ${LIMIT}`).all(args);
+    const items = rows.map((q) => ({
+      id: q.id,
+      docNo: q.inquiry_no,
+      title: `${q.inquiry_no} - ${q.customer_name}`,
+      sub: `${q.phone}${q.email ? ` - ${q.email}` : ''} (${q.status.replace('_', ' ')})`,
+      route: { path: 'customer-inquiries', params: { id: q.id } },
+    }));
+    add('customerInquiries', 'Customer inquiries', items);
+    docExact(items);
+  }
   if (ctx.can('customers.view')) {
     const rows = db.prepare(`SELECT * FROM customers WHERE name LIKE @pat ESCAPE '\\' OR phone LIKE @pat ESCAPE '\\' OR code = @q COLLATE NOCASE OR cnic = @q
       ORDER BY active DESC, name COLLATE NOCASE LIMIT ${LIMIT}`).all(args);

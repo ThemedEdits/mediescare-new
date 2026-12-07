@@ -59,6 +59,8 @@ function shapeRow(ctx, r) {
     productMinStock: r.min_stock, productMaxStock: r.max_stock, productReorderLevel: r.reorder_level, productReorderQty: r.reorder_qty,
     ...lv, rack: r.rack,
     defaultSupplierId: r.default_supplier_id, defaultSupplierName: r.supplier_name, notes: r.notes, active: r.active === 1,
+    onlineEnabled: r.online_enabled !== 0, onlineFeatured: r.online_featured === 1,
+    onlineDescription: r.online_description || null, onlineUsage: r.online_usage || null, onlinePrecautions: r.online_precautions || null,
     onHand: r.on_hand, onHandText: stock.qtyText(r.on_hand, r), stockStatus: stockStatus(r.on_hand, lv),
     updatedAt: r.updated_at,
   };
@@ -110,6 +112,11 @@ function readForm(ctx, params, existing) {
     reorder_qty: v.int(params, 'reorderQty', 'Reorder quantity', { fallback: 0 }),
     default_supplier_id: v.optionalId(params, 'defaultSupplierId', 'Supplier'),
     notes: v.text(params, 'notes', 'Notes', { max: 1000 }),
+    online_enabled: params.onlineEnabled === undefined ? (existing ? existing.online_enabled : 1) : (v.bool(params, 'onlineEnabled') ? 1 : 0),
+    online_featured: params.onlineFeatured === undefined ? (existing ? existing.online_featured : 0) : (v.bool(params, 'onlineFeatured') ? 1 : 0),
+    online_description: params.onlineDescription === undefined ? (existing ? existing.online_description : null) : v.text(params, 'onlineDescription', 'Online description', { max: 2000 }),
+    online_usage: params.onlineUsage === undefined ? (existing ? existing.online_usage : null) : v.text(params, 'onlineUsage', 'Usage instructions', { max: 1500 }),
+    online_precautions: params.onlinePrecautions === undefined ? (existing ? existing.online_precautions : null) : v.text(params, 'onlinePrecautions', 'Precautions', { max: 1500 }),
   };
   if (f.controlled && !f.rx_required) invalid('rxRequired', 'products.controlledNeedsRx');
   if (f.max_stock && f.max_stock < f.min_stock) invalid('maxStock', 'products.maxBelowMin');
@@ -239,10 +246,14 @@ function insertProduct(ctx, f, extra, barcodes) {
   const sku = f.sku || nextNo(ctx, 'SKU');
   ctx.db.prepare(`INSERT INTO products (id, sku, brand_name, generic_name, strength, form_id, category_id, manufacturer_id, drug_class_id, storage_id,
       base_unit, pack_unit, pack_size, rx_required, controlled, cold_chain, drap_reg_no, tax_rate_bp, default_discount_bp, mrp, trade_price,
-      min_stock, max_stock, reorder_level, reorder_qty, default_supplier_id, image, notes, active, created_by, created_at, updated_at)
+      min_stock, max_stock, reorder_level, reorder_qty, default_supplier_id, image, notes,
+      online_enabled, online_featured, online_description, online_usage, online_precautions,
+      active, created_by, created_at, updated_at)
     VALUES (@id, @sku, @brand_name, @generic_name, @strength, @form_id, @category_id, @manufacturer_id, @drug_class_id, @storage_id,
       @base_unit, @pack_unit, @pack_size, @rx_required, @controlled, @cold_chain, @drap_reg_no, @tax_rate_bp, @default_discount_bp, @mrp, @trade_price,
-      @min_stock, @max_stock, @reorder_level, @reorder_qty, @default_supplier_id, @image, @notes, 1, @by, @now, @now)`)
+      @min_stock, @max_stock, @reorder_level, @reorder_qty, @default_supplier_id, @image, @notes,
+      @online_enabled, @online_featured, @online_description, @online_usage, @online_precautions,
+      1, @by, @now, @now)`)
     .run({ ...f, image: f.image || null, id, sku, by: ctx.userId || null, now });
   syncUnits(ctx, id, f, extra);
   syncBarcodes(ctx, id, barcodes);
@@ -253,7 +264,8 @@ function insertProduct(ctx, f, extra, barcodes) {
 }
 
 const EDIT_FIELDS = ['sku', 'brand_name', 'generic_name', 'strength', 'form_id', 'category_id', 'manufacturer_id', 'drug_class_id', 'storage_id', 'base_unit', 'pack_unit', 'pack_size',
-  'rx_required', 'controlled', 'cold_chain', 'drap_reg_no', 'tax_rate_bp', 'default_discount_bp', 'mrp', 'trade_price', 'min_stock', 'max_stock', 'reorder_level', 'reorder_qty', 'default_supplier_id', 'notes'];
+  'rx_required', 'controlled', 'cold_chain', 'drap_reg_no', 'tax_rate_bp', 'default_discount_bp', 'mrp', 'trade_price', 'min_stock', 'max_stock', 'reorder_level', 'reorder_qty', 'default_supplier_id', 'notes',
+  'online_enabled', 'online_featured', 'online_description', 'online_usage', 'online_precautions'];
 
 function update(ctx, params) {
   const db = ctx.db;

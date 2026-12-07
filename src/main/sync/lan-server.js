@@ -11,6 +11,7 @@ const audit = require('../core/audit');
 const log = require('../core/log');
 const { applyOps, validOp } = require('./apply');
 const { readOps, lastSeq } = require('./ops');
+const storeapi = require('../services/storeapi');
 
 const DEFAULT_PORT = 47800;
 const DISCOVERY_PORT = 47801;
@@ -140,6 +141,10 @@ class LanServer {
   async handle(req, res) {
     try {
       const url = new URL(req.url, 'http://lan');
+      if (url.pathname.startsWith('/api/store')) {
+        await storeapi.handleHttpRequest(this.app, req, res, url, () => readBody(req));
+        return;
+      }
       if (req.method === 'GET' && url.pathname === '/v1/hello') return send(res, 200, this.hello());
       if (req.method === 'POST' && url.pathname === '/lan/pair') {
         const [status, data] = await this.pair(await readBody(req));

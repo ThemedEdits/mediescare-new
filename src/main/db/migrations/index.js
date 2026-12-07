@@ -9,4 +9,6 @@ module.exports = [
   require('./006_performance'),
   require('./007_join'),
   require('./008_product_discount'),
+  require('./009_ecommerce'),
+  require('./010_customer_inquiries'),
 ];

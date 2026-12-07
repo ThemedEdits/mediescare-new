@@ -98,6 +98,8 @@ export function openProductForm(p, { lists, onSaved }) {
   const rx = checkbox(t('products.rxRequired'), { checked: !!v.rxRequired });
   const controlled = checkbox(t('products.controlled'), { checked: !!v.controlled });
   const cold = checkbox(t('products.coldChain'), { checked: !!v.coldChain });
+  const onlineEnabled = checkbox(t('products.onlineEnabled'), { checked: isNew ? true : v.onlineEnabled !== false });
+  const onlineFeatured = checkbox(t('products.onlineFeatured'), { checked: !!v.onlineFeatured });
   controlled.control.addEventListener('change', () => { if (controlled.control.checked) rx.control.checked = true; });
 
   const packLocked = p && p.hasMovements;
@@ -141,6 +143,13 @@ export function openProductForm(p, { lists, onSaved }) {
       form.add('minStock', fieldText(input({ type: 'number', min: 0, value: v.productMinStock || 0 }), t('products.minStock'))),
       form.add('maxStock', fieldText(input({ type: 'number', min: 0, value: v.productMaxStock || 0 }), t('products.maxStock')))),
     form.add('notes', fieldText(textarea({ value: v.notes || '', maxlength: 1000 }), t('products.notes'), { span2: true })),
+    h('div.section-title', { style: { marginTop: '16px' } }, t('products.sectionOnline')),
+    h('div.form-grid',
+      h('div.field', h('label', t('products.onlineStore')), onlineEnabled, onlineFeatured),
+      h('span'),
+      form.add('onlineDescription', fieldText(textarea({ value: v.onlineDescription || '', maxlength: 2000 }), t('products.onlineDescription'), { span2: true })),
+      form.add('onlineUsage', fieldText(textarea({ value: v.onlineUsage || '', maxlength: 1500 }), t('products.onlineUsage'))),
+      form.add('onlinePrecautions', fieldText(textarea({ value: v.onlinePrecautions || '', maxlength: 1500 }), t('products.onlinePrecautions')))),
     datalist,
   ];
 
@@ -166,6 +175,7 @@ export function openProductForm(p, { lists, onSaved }) {
       manufacturerId: mfrId,
       manufacturerIdNew: mfrId ? '' : mfrNew,
       rxRequired: rx.control.checked, controlled: controlled.control.checked, coldChain: cold.control.checked,
+      onlineEnabled: onlineEnabled.control.checked, onlineFeatured: onlineFeatured.control.checked,
       units: [...unitsBox.children].map((r) => r.read()).filter((u) => u.name || u.factor),
       barcodes: barcodes.value.split(/[\s,]+/).map((b) => b.trim()).filter(Boolean),
     };

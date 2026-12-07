@@ -40,10 +40,14 @@ function expiryInfo(db, branchId, expiry) {
   return { daysLeft: days, expired: expiry < today, nearExpiry: expiry >= today && days <= near };
 }
 
-// Sellable batches (not expired, not in quarantine) with what is left after the cart's own reservations.
+// Sellable batches (not expired, not in quarantine) minus active online-order reservations and the cart's own held lines.
 function sellableBatches(db, branchId, productId, reserved = {}) {
   const today = stock.today();
-  return db.prepare(`SELECT b.*, s.qty AS on_hand, COALESCE(bs.quarantined, 0) AS quarantined FROM stock_balances s
+  return db.prepare(`SELECT b.*,
+      (s.qty - COALESCE((SELECT SUM(sr.qty) FROM stock_reservations sr
+        WHERE sr.branch_id = s.branch_id AND sr.batch_id = s.batch_id AND sr.status = 'active'), 0)) AS on_hand,
+      COALESCE(bs.quarantined, 0) AS quarantined
+    FROM stock_balances s
       JOIN batches b ON b.id = s.batch_id LEFT JOIN batch_status bs ON bs.branch_id = s.branch_id AND bs.batch_id = s.batch_id
     WHERE s.branch_id = ? AND s.product_id = ? AND s.qty > 0 ORDER BY b.expiry_date, b.received_at, b.id`).all(branchId, productId)
     .filter((b) => !b.quarantined && b.expiry_date >= today)

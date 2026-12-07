@@ -1,14 +1,13 @@
 {
   "name": "mediescare",
   "productName": "Mediescare",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "description": "Offline-first pharmacy POS and management for multi-branch pharmacies",
   "main": "src/main/main.js",
   "private": true,
   "author": "Mediescare",
   "scripts": {
     "start": "node scripts/start.js",
-    "start:local": "node scripts/start.js --local",
     "postinstall": "node scripts/fetch-native.js",
     "test": "node scripts/run-tests.js",
     "test:ui": "node scripts/run-ui.js",

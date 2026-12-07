@@ -14,7 +14,8 @@ const stock = require('../src/main/core/stock');
 const NO_PERMISSION = t('error.noPermission');
 // Methods that change things on this computer even with empty parameters; only the refusal side is checked for them.
 const SIDE_EFFECTS = new Set(['shifts.open', 'backups.create', 'lan.setPrimary', 'sync.now', 'cloud.connect', 'backups.restore', 'backups.settings',
-  'lan.pairingCode', 'device.saveSettings', 'org.newRecoveryKey', 'devices.createJoinCode', 'settings.update', 'export.print', 'labels.print', 'notifications.markSeen', 'shortcuts.reset']);
+  'lan.pairingCode', 'device.saveSettings', 'org.newRecoveryKey', 'devices.createJoinCode', 'settings.update', 'export.print', 'labels.print', 'notifications.markSeen', 'shortcuts.reset',
+  'onlineOrders.generateReadToken', 'onlineOrders.syncNow', 'onlineOrders.saveBridge', 'customerInquiries.syncNow']);
 
 async function world() {
   const app = makeApp();

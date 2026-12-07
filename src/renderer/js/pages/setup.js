@@ -5,19 +5,33 @@ import { t } from '../strings/index.js';
 import { call } from '../api.js';
 import { Form, fieldText, input, passwordInput, busy } from '../ui/form.js';
 
-function frame(root, wide, ...content) {
-  mount(root, h('div.auth-wrap', h('div.auth-card', { class: wide ? 'wide' : '' },
-    h('div.auth-logo', h('img', { src: 'assets/mediescare-logo.svg', alt: t('app.name') })), ...content)));
-}
-
 export async function renderSetup(root, { onDone }) {
   let defaults = { deviceName: '', minPassword: 8 };
   try { defaults = await call('setup.defaults'); } catch (_) { /* use fallbacks */ }
 
+  const bgPane = h('div.auth-split-bg', h('img', { src: 'assets/bg-image.jpeg', alt: '' }));
+  const panelPane = h('div.auth-split-panel');
+  const split = h('div.auth-split', bgPane, panelPane);
+  mount(root, split);
+
+  function frame(wide, swapped, ...content) {
+    split.classList.toggle('is-swapped', Boolean(swapped));
+    const inner = h('div.auth-panel-inner',
+      h('div.auth-card', { class: wide ? 'wide' : '' },
+        h('div.auth-logo', h('img', { src: 'assets/mediescare-logo.svg', alt: t('app.name') })),
+        ...content));
+    panelPane.replaceChildren(inner);
+    panelPane.scrollTop = 0;
+  }
+
   function choose() {
-    const create = h('button.choice', { type: 'button', onclick: () => createWizard() }, icon('building'), h('h3', t('setup.createTitle')), h('p.small.muted', t('setup.createText')));
-    const join = h('button.choice', { type: 'button', onclick: () => joinForm() }, icon('link'), h('h3', t('setup.joinTitle')), h('p.small.muted', t('setup.joinText')));
-    frame(root, true, h('h1.auth-title', t('setup.welcome')), h('p.auth-sub', t('setup.welcomeSub')), h('div.choice-grid', create, join));
+    const create = h('button.choice', { type: 'button', onclick: () => createWizard() },
+      h('img.choice-icon', { src: 'assets/new.svg', alt: '' }),
+      h('div.choice-body', h('h3', t('setup.createTitle')), h('p.small.muted', t('setup.createText'))));
+    const join = h('button.choice', { type: 'button', onclick: () => joinForm() },
+      h('img.choice-icon', { src: 'assets/existing.svg', alt: '' }),
+      h('div.choice-body', h('h3', t('setup.joinTitle')), h('p.small.muted', t('setup.joinText'))));
+    frame(true, false, h('h1.auth-title', t('setup.welcome')), h('p.auth-sub', t('setup.welcomeSub')), h('div.choice-grid', create, join));
     create.focus();
   }
 
@@ -108,7 +122,7 @@ export async function renderSetup(root, { onDone }) {
           }
         });
       });
-      frame(root, true, h('h1.auth-title', t('setup.createTitle')), h('p.auth-sub', t('setup.createText')), formEl);
+      frame(true, true, h('h1.auth-title', t('setup.createTitle')), h('p.auth-sub', t('setup.createText')), formEl);
       const first = formEl.querySelector('input');
       if (first) first.focus();
     }
@@ -123,7 +137,7 @@ export async function renderSetup(root, { onDone }) {
     const done = h('input', { type: 'checkbox' });
     const go = h('button.btn.primary', { type: 'button', disabled: true, onclick: () => onDone(me) }, t('setup.recoveryContinue'));
     done.addEventListener('change', () => { go.disabled = !done.checked; });
-    frame(root, false, h('h1.auth-title', t('setup.recoveryTitle')), h('p.auth-sub', t('setup.recoveryText')),
+    frame(false, true, h('h1.auth-title', t('setup.recoveryTitle')), h('p.auth-sub', t('setup.recoveryText')),
       h('div.card', h('div.card-body.stack',
         h('div.temp-password', { 'data-secret': '1', id: 'recovery-key' }, me.recoveryKey),
         h('div.row', copyBtn),
@@ -196,12 +210,12 @@ export async function renderSetup(root, { onDone }) {
         }
       });
     });
-    frame(root, false, h('h1.auth-title', t('setup.joinTitle')), h('p.auth-sub', t('setup.joinText')), formEl);
+    frame(false, true, h('h1.auth-title', t('setup.joinTitle')), h('p.auth-sub', t('setup.joinText')), formEl);
     formEl.querySelector('input').focus();
   }
 
   function alertThenRestart(message) {
-    frame(root, false, h('h1.auth-title', t('setup.joinedTitle')), h('p.auth-sub', message),
+    frame(false, true, h('h1.auth-title', t('setup.joinedTitle')), h('p.auth-sub', message),
       h('div.modal-foot', h('button.btn.primary', { type: 'button', onclick: () => location.reload() }, t('setup.goToSignIn'))));
   }
 

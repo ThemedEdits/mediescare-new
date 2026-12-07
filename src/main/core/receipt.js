@@ -83,6 +83,8 @@ function render({
   const headAlign = headerAlignment === 'left' ? 'left' : headerAlignment === 'right' ? 'right' : 'center';
   const headFontPt = headerSize === 'small' ? (base - 1.5) : headerSize === 'large' ? (base + 1.5) : base;
 
+  const onl = sale.onlineOrder;
+  const grandWithDelivery = onl && onl.deliveryFee ? sale.total + onl.deliveryFee : sale.total;
   const head = `<div style="text-align: ${headAlign}; word-break: break-word;">
       ${logoHtml}
       <div class="shop">${esc(org ? org.name : '')}</div>
@@ -94,11 +96,17 @@ function render({
       ${branch.ntn && showBranchNtn !== false ? `<div>NTN ${esc(branch.ntn)}</div>` : ''}
     </div>
     ${reprint ? '<div class="center copy">COPY - printed again</div>' : ''}
+    ${onl ? '<div class="center copy">ONLINE DELIVERY RECEIPT</div>' : ''}
     ${sale.status === 'voided' ? '<div class="center copy">CANCELLED</div>' : ''}
     <table class="meta"><tr><td>Bill</td><td class="num">${esc(sale.docNo)}</td></tr>
+      ${onl && onl.orderNo ? `<tr><td>Online Order</td><td class="num">${esc(onl.orderNo)}</td></tr>` : ''}
       <tr><td>Date</td><td class="num">${esc(fmtDate(sale.soldAt, dateFormat))} ${esc(fmtTime(sale.soldAt))}</td></tr>
       <tr><td>Cashier</td><td class="num">${esc(sale.cashierName)}</td></tr>
       <tr><td>Customer</td><td class="num">${esc(sale.customerName || 'Walk-in Customer')}</td></tr>
+      ${onl && onl.customerPhone ? `<tr><td>Phone</td><td class="num">${esc(onl.customerPhone)}</td></tr>` : ''}
+      ${onl && onl.deliveryAddress ? `<tr><td>Address</td><td class="num">${esc(onl.deliveryAddress)}</td></tr>` : ''}
+      ${onl && onl.deliverySlot ? `<tr><td>Slot</td><td class="num">${esc(onl.deliverySlot)}</td></tr>` : ''}
+      ${onl && onl.riderName ? `<tr><td>Rider</td><td class="num">${esc(onl.riderName)}${onl.trackingRef ? ` (${esc(onl.trackingRef)})` : ''}</td></tr>` : ''}
       ${rx ? `<tr><td>Patient</td><td class="num">${esc(rx.patientName)}</td></tr><tr><td>Doctor</td><td class="num">${esc(rx.doctorName)}</td></tr>` : ''}
     </table>`;
   const items = thermal
@@ -107,7 +115,8 @@ function render({
   const totals = `<table class="totals">
       <tr><td>Items total</td><td class="num">${m(sale.gross)}</td></tr>
       ${sale.discount ? `<tr><td>Discount</td><td class="num">-${m(sale.discount)}</td></tr>` : ''}
-      <tr class="grand"><td>Total</td><td class="num">${esc(currency.symbol)} ${m(sale.total)}</td></tr>
+      ${onl && onl.deliveryFee ? `<tr><td>Medicines subtotal</td><td class="num">${m(sale.total)}</td></tr><tr><td>Delivery fee</td><td class="num">${m(onl.deliveryFee)}</td></tr>` : ''}
+      <tr class="grand"><td>Total</td><td class="num">${esc(currency.symbol)} ${m(grandWithDelivery)}</td></tr>
       ${sale.tax ? `<tr><td>${esc(taxLabel)} included</td><td class="num">${m(sale.tax)}</td></tr>` : ''}
       ${pays}
       ${sale.change ? `<tr><td>Cash received</td><td class="num">${m(sale.tendered)}</td></tr><tr><td>Change</td><td class="num">${m(sale.change)}</td></tr>` : ''}

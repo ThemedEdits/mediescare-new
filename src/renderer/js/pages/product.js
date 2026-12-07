@@ -86,6 +86,7 @@ export async function render(page, { params, navigate }) {
         [t('products.defaultDiscount'), `${(p.defaultDiscountBp ? p.defaultDiscountBp / 100 : 0).toFixed(1)}%`],
         [t('products.reorderLevel'), p.reorderLevel ? `${p.reorderLevel} ${p.baseUnit}` : t('common.none')],
         [t('products.minStock'), p.minStock || '-'], [t('products.maxStock'), p.maxStock || '-'], [t('product.rack'), p.rack],
+        [t('products.onlineStore'), p.onlineEnabled ? (p.onlineFeatured ? t('products.onlineFeaturedYes') : t('products.onlineVisible')) : t('products.onlineHidden')],
       ])))));
   }
 

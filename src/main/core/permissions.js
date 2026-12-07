@@ -16,6 +16,8 @@ const MODULES = [
   { key: 'dashboard', label: 'Dashboard', actions: ['view'] },
   { key: 'pos', label: 'Point of sale (counter)', actions: ['view', 'create'] },
   { key: 'sales', label: 'Sales history and receipts', actions: ['view', 'export'] },
+  { key: 'online_orders', label: 'Online orders and storefront', actions: ['view', 'edit', 'approve'] },
+  { key: 'customer_inquiries', label: 'Customer inquiries and support', actions: ['view', 'create', 'edit', 'approve'] },
   { key: 'shifts', label: 'Cashier shifts and cash register', actions: ['view', 'create', 'approve'] },
   { key: 'customers', label: 'Customers and patients', actions: ['view', 'create', 'edit', 'delete', 'export'] },
   { key: 'controlled', label: 'Prescriptions and controlled drug register', actions: ['view', 'export'] },
@@ -79,6 +81,29 @@ const PAGES = [
       { key: 'sales.return', label: 'Process Returns & Refunds' },
       { key: 'sales.void', label: 'Void / Cancel Bills' },
       { key: 'sales.credit', label: 'Sell on Credit' },
+    ],
+  },
+  {
+    key: 'online_orders',
+    label: 'Online Orders & Storefront',
+    icon: 'globe',
+    pagePerm: 'online_orders.view',
+    actions: [
+      { key: 'online_orders.view', label: 'View Online Orders & Prescriptions (Whole Page)', isPage: true },
+      { key: 'online_orders.edit', label: 'Verify Prescriptions, Edit Items & Accept/Pack Orders' },
+      { key: 'online_orders.approve', label: 'Dispatch, Complete Sales & Cancel Orders' },
+    ],
+  },
+  {
+    key: 'customer_inquiries',
+    label: 'Customer Inquiries',
+    icon: 'mail',
+    pagePerm: 'customer_inquiries.view',
+    actions: [
+      { key: 'customer_inquiries.view', label: 'View Customer Inquiries (Whole Page)', isPage: true },
+      { key: 'customer_inquiries.create', label: 'Log Manual Customer Inquiries' },
+      { key: 'customer_inquiries.edit', label: 'Reply to Inquiries & Update Status' },
+      { key: 'customer_inquiries.approve', label: 'Resolve & Archive Inquiries' },
     ],
   },
   {
@@ -410,7 +435,7 @@ const DEFAULT_ROLES = [
     permissions: [
       ...mod('dashboard', 'view'),
       'dashboard.stats_financial', 'dashboard.stats_payments', 'dashboard.stats_inventory', 'dashboard.stats_balances', 'dashboard.charts',
-      ...mod('pos', 'view', 'create'), ...mod('sales', 'view', 'export'),
+      ...mod('pos', 'view', 'create'), ...mod('sales', 'view', 'export'), ...mod('online_orders', 'view', 'edit', 'approve'), ...mod('customer_inquiries', 'view', 'create', 'edit', 'approve'),
       ...mod('shifts', 'view', 'create', 'approve'), ...mod('customers', 'view', 'create', 'edit', 'delete', 'export'),
       ...mod('controlled', 'view', 'export'), ...mod('products', 'view', 'create', 'edit', 'delete', 'export'),
       ...mod('batches', 'view', 'edit', 'export'), ...mod('stock', 'view', 'create', 'approve', 'export'),
@@ -431,7 +456,7 @@ const DEFAULT_ROLES = [
     name: 'Pharmacist',
     description: 'Sells, checks prescriptions and controlled drugs, takes returns.',
     permissions: [
-      ...mod('dashboard', 'view'), 'dashboard.stats_inventory', ...mod('pos', 'view', 'create'), ...mod('sales', 'view'), ...mod('shifts', 'view', 'create'),
+      ...mod('dashboard', 'view'), 'dashboard.stats_inventory', ...mod('pos', 'view', 'create'), ...mod('sales', 'view'), ...mod('online_orders', 'view', 'edit', 'approve'), ...mod('customer_inquiries', 'view', 'create', 'edit', 'approve'), ...mod('shifts', 'view', 'create'),
       ...mod('customers', 'view', 'create', 'edit'), ...mod('controlled', 'view', 'export'), ...mod('products', 'view'),
       ...mod('batches', 'view'), ...mod('stock', 'view'), ...mod('approvals', 'view'),
       'sales.credit', 'sales.return', 'sales.reprint',

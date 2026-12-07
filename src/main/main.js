@@ -153,7 +153,7 @@ if (!electronApp.requestSingleInstanceLock()) {
     // The app never navigates away or opens pop-up windows.
     mainWindow.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) e.preventDefault(); });
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-      if (/^https:\/\//.test(url)) shell.openExternal(url);
+      if (/^(?:https:\/\/|mailto:|tel:)/.test(url)) shell.openExternal(url);
       return { action: 'deny' };
     });
     mainWindow.once('ready-to-show', () => { if (!process.env.MEDIESCARE_HIDDEN) mainWindow.show(); });

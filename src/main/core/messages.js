@@ -26,7 +26,7 @@ const en = {
   'setup.orgCodeFormat': 'The organisation code can use only letters and numbers (3 to 12 characters).',
   'setup.setupKeyRequired': 'Please enter the cloud setup key to register this Head Office with the cloud.',
   'setup.setupKeyInvalid': 'Invalid cloud setup key. This key is required to register a Head Office on the cloud gateway.',
-  'setup.orgAlreadyExistsInCloud': 'Organisation code "{code}" is already registered in the cloud with an existing Head Office. You cannot create multiple Head Offices for the same organisation. To connect this computer, go back and choose "Connect a branch computer to Head Office".',
+  'setup.orgAlreadyExistsInCloud': 'A Head Office is already registered in the cloud database for this pharmacy. You cannot create multiple Head Offices even with a valid setup key. To connect this computer, go back and choose "Connect a branch computer to Head Office".',
   'setup.cloudRegistrationFailed': 'Could not register Head Office with cloud gateway: {reason}. A working connection to the cloud gateway is required to create a Head Office.',
 
   // Auth
@@ -178,6 +178,15 @@ const en = {
   'setup.recoveryFormat': 'The recovery key has 20 letters and numbers in groups of four. It was shown when the organisation was created.',
   'setup.joinedSignIn': 'This computer has joined and the data is here, but the username or password was not right (or that person may not add computers). Sign in on the next screen.',
   'device.silentNeedsPrinter': 'Choose the receipt printer before turning on printing without the print window.',
+  'onlineOrders.emptyItems': 'Add at least one medicine to accept and pack this online order.',
+  'onlineOrders.badState': 'This order is currently {status} and cannot complete that step.',
+  'onlineOrders.shortStock': 'Not enough unreserved stock for {product}: need {need}, only {available} available.',
+  'onlineOrders.rxNeedsItems': 'Review the uploaded prescription and add the prescribed medicines before packing.',
+  'onlineOrders.needsReason': 'Please enter a cancellation or rejection reason.',
+  'onlineOrders.syncMissingUrl': 'Set the Website URL in Store Sync Settings before syncing with the online storefront.',
+  'onlineOrders.syncFailed': 'Could not sync with the online store: {reason}',
+  'customerInquiries.needsMessage': 'Please write a response or staff note before saving.',
+  'customerInquiries.badStatus': 'That inquiry status is not valid.',
 };
 
 function t(key, params) {

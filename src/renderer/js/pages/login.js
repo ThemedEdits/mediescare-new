@@ -34,11 +34,15 @@ export function renderLogin(root, { message, onDone }) {
     });
   });
 
-  mount(root, h('div.auth-wrap', h('div.auth-card',
-    h('div.auth-logo', h('img', { src: 'assets/mediescare-logo.svg', alt: t('app.name') })),
-    h('h1.auth-title', t('login.title')),
-    h('p.auth-sub', `${state.app.org.name} - ${branch.name}`),
-    formEl,
-    h('p.small.faint', { style: { textAlign: 'center', marginTop: '16px' } }, `${state.app.device.name}${state.app.version ? ' - v' + state.app.version : ''}`))));
+  mount(root, h('div.auth-split.is-swapped',
+    h('div.auth-split-bg', h('img', { src: 'assets/bg-image.jpeg', alt: '' })),
+    h('div.auth-split-panel',
+      h('div.auth-panel-inner',
+        h('div.auth-card',
+          h('div.auth-logo', h('img', { src: 'assets/mediescare-logo.svg', alt: t('app.name') })),
+          h('h1.auth-title', t('login.title')),
+          h('p.auth-sub', `${state.app.org.name} - ${branch.name}`),
+          formEl,
+          h('p.small.faint', { style: { textAlign: 'center', marginTop: '16px' } }, `${state.app.device.name}${state.app.version ? ' - v' + state.app.version : ''}`))))));
   form.fields.username.input.focus();
 }

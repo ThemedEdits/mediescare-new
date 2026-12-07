@@ -39,6 +39,7 @@ function detail(ctx, s) {
   const payments = db.prepare("SELECT * FROM sale_payments WHERE sale_id = ? ORDER BY at").all(s.id);
   const returns = db.prepare('SELECT r.*, u.full_name FROM sale_returns r LEFT JOIN users u ON u.id = r.user_id WHERE r.sale_id = ? ORDER BY r.returned_at').all(s.id);
   const rx = s.prescription_id ? db.prepare('SELECT * FROM prescriptions WHERE id = ?').get(s.prescription_id) : null;
+  const onl = db.prepare('SELECT order_no, customer_phone, delivery_address, delivery_slot, rider_name, tracking_ref, delivery_fee FROM online_orders WHERE sale_id = ? LIMIT 1').get(s.id);
   const received = db.prepare(`SELECT COALESCE(SUM(a.amount), 0) AS x FROM receipt_allocations a JOIN customer_receipts r ON r.id = a.receipt_id WHERE a.sale_id = ? AND r.status = 'posted'`).get(s.id).x;
   const returnedToAccount = returns.reduce((a, r) => a + r.account_amount, 0);
   return {
@@ -58,6 +59,15 @@ function detail(ctx, s) {
     payments: payments.map((p) => ({ kind: p.kind, method: p.method, amount: p.amount, reference: p.reference, at: p.at })),
     returns: returns.map((r) => ({ id: r.id, docNo: r.doc_no, total: r.total, refundMethod: r.refund_method, refundAmount: r.refund_amount, accountAmount: r.account_amount, reason: r.reason, at: r.returned_at, by: r.full_name })),
     prescription: rx ? rxShape(rx) : null,
+    onlineOrder: onl ? {
+      orderNo: onl.order_no,
+      customerPhone: onl.customer_phone,
+      deliveryAddress: onl.delivery_address,
+      deliverySlot: onl.delivery_slot,
+      riderName: onl.rider_name,
+      trackingRef: onl.tracking_ref,
+      deliveryFee: onl.delivery_fee || 0,
+    } : null,
   };
 }
 
@@ -344,4 +354,4 @@ function register(define) {
   });
 }
 
-module.exports = { register, detail, loadSale, deviceSettings };
+module.exports = { register, detail, loadSale, deviceSettings, printReceipt };

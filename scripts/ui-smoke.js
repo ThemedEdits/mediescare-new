@@ -477,6 +477,29 @@ async function run() {
     await shot('68-printer');
   });
 
+  await step('online orders: intake, Rx viewer, FEFO accept & pack, dispatch, complete sale', async () => {
+    await goTo('#/online-orders', 'Online orders');
+    await waitFor(`__t.qa('.onl-tab').length === 6`, 'online orders tabs');
+    await shot('69-online-orders-queue');
+    await js(`__t.click('.page-head .btn.primary', 'Log WhatsApp order')`);
+    await waitFor(`__t.fieldByLabel('Customer', '.modal')`);
+    await js(`__t.fill('Customer', 'Zainab Tariq', '.modal'); __t.fill('Phone', '03009876543', '.modal'); __t.fill('Delivery address', 'House 12, Block H, Gulberg, Lahore', '.modal'); true`);
+    await js(`const inp = __t.q('.modal input[placeholder*="generic salt"]'); inp.focus(); inp.value = 'Panadol'; inp.dispatchEvent(new Event('input', { bubbles: true })); true`);
+    await waitFor(`__t.q('.modal .combo-option')`, 'product option');
+    await js(`__t.q('.modal .combo-option').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); true`);
+    await waitFor(`(__t.text('.modal') || '').includes('Panadol')`);
+    await js(`__t.click('.modal .btn.primary', 'Create order in queue')`);
+    await waitFor(`(__t.text('.page-head h1') || '').includes('Zainab Tariq')`, 'online order detail');
+    await shot('69-online-order-detail');
+    await js(`__t.click('.page-head .btn.primary', 'Accept & Pack')`);
+    await waitFor(`(__t.text('.page-head') || '').includes('Packed / Ready')`, 'order packed');
+    await js(`__t.click('.page-head .btn.primary', 'Complete & Print Receipt')`);
+    await waitFor(`__t.q('.modal .btn.primary')`, 'complete modal');
+    await js(`__t.click('.modal .btn.primary', 'Complete & Print Receipt')`);
+    await waitFor(`(__t.text('.page-head') || '').includes('Completed')`, 'order completed');
+    await shot('69-online-order-completed');
+  });
+
   // ---- Phase 3: sync and backups ----------------------------------------------------------------------------------
   await step('sync screen: shop network service running, pairing code for a new computer, top bar state', async () => {
     await goTo('#/sync', 'Sync');
@@ -633,6 +656,18 @@ async function run() {
     await shot('92-all-branches');
     await js(`__t.click('table.data tbody tr')`);
     await waitFor(`__t.text('.page-head h1') === 'Dashboard'`, 'branch dashboard');
+  });
+
+  await step('customer inquiries page: log inquiry, apply template reply and mark resolved', async () => {
+    await goTo('#/customer-inquiries', 'Customer inquiries');
+    await waitFor(`__t.q('.onl-tabs')`, 'inquiry tabs');
+    await js(`__t.click('.page-head .btn.primary', 'Log inquiry')`);
+    await waitFor(`__t.q('.modal')`, 'intake modal');
+    await js(`__t.fill('First name', 'Usman', '.modal'); __t.fill('Last name', 'Tariq', '.modal'); __t.fill('Phone', '03333975565', '.modal'); __t.fill('Message', 'Need Glucophage 500mg availability confirmation.', '.modal'); __t.click('.modal .btn.primary', 'Save inquiry')`);
+    await waitFor(`!__t.q('.modal') && (__t.text('.page-head h1') || '').includes('Usman Tariq')`, 'inquiry detail opened');
+    await js(`__t.click('.inq-chip', 'In stock'); __t.click('.card .btn.primary', 'Save & Mark Resolved')`);
+    await waitFor(`(__t.text('.page-head .badge') || '').includes('Resolved')`, 'inquiry resolved');
+    await shot('93-customer-inquiries');
   });
 
   await step('computers page: a join code for a branch is made, shown once and listed', async () => {

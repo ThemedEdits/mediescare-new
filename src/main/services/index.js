@@ -29,6 +29,8 @@ function registerAll() {
     require('./customers'),
     require('./pos'),
     require('./sales'),
+    require('./onlineorders'),
+    require('./customerinquiries'),
     require('./device'),
     require('./expenses'),
     require('./finance'),

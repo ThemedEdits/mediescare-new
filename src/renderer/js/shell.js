@@ -30,6 +30,39 @@ let updateChip = null;
 let bellTimer = null;
 let notes = { items: [], unread: 0 };
 
+function setNavBadge(path, count) {
+  if (!navEl) return;
+  const item = navEl.querySelector(`.nav-item[data-path="${path}"]`);
+  if (!item) return;
+  let badge = item.querySelector('.nav-count-pill');
+  const n = Number(count) || 0;
+  if (n > 0) {
+    if (!badge) {
+      badge = h('span.nav-count-pill');
+      item.append(badge);
+    }
+    badge.textContent = n > 99 ? '99+' : String(n);
+    badge.hidden = false;
+  } else if (badge) {
+    badge.hidden = true;
+  }
+}
+
+function refreshOnlineBadge() {
+  if (!navEl || !can('online_orders.view')) return;
+  call('onlineOrders.summary', {}).then((s) => setNavBadge('online-orders', s && s.pendingBadge)).catch(() => {});
+}
+
+function refreshInquiryBadge() {
+  if (!navEl || !can('customer_inquiries.view')) return;
+  call('customerInquiries.summary', {}).then((s) => setNavBadge('customer-inquiries', s && s.new)).catch(() => {});
+}
+
+function refreshQueueBadges() {
+  refreshOnlineBadge();
+  refreshInquiryBadge();
+}
+
 export function updateSidebarFades() {
   if (!navEl || !fadeTop || !fadeBottom) return;
   const scrollTop = navEl.scrollTop;
@@ -251,8 +284,11 @@ export function renderShell(root, { onSignOut, onSessionChange }) {
   updateChip = h('button.top-chip', { type: 'button', id: 'update-chip', hidden: true, 'aria-label': t('update.chipLabel') });
   refreshBell();
   refreshUpdate();
+  refreshQueueBadges();
+  window.addEventListener('mediescare:online-orders-changed', refreshOnlineBadge);
+  window.addEventListener('mediescare:customer-inquiries-changed', refreshInquiryBadge);
   clearInterval(bellTimer);
-  bellTimer = setInterval(() => { if (document.body.contains(bell)) { refreshBell(); refreshUpdate(); } else clearInterval(bellTimer); }, 60000);
+  bellTimer = setInterval(() => { if (document.body.contains(bell)) { refreshBell(); refreshUpdate(); refreshQueueBadges(); } else clearInterval(bellTimer); }, 60000);
 
   const userChip = h('button.top-chip.user-chip', { type: 'button', 'aria-label': t('shell.profile') },
     h('span.avatar', initials(me.user.fullName)),
@@ -358,6 +394,7 @@ function renderNav() {
         ...items.map((r) => h('a.nav-item', { href: `#/${r.path}`, class: r.path === path ? 'active' : '', title: r.title(), 'aria-current': r.path === path ? 'page' : null, 'data-path': r.path }, icon(r.icon), h('span', r.title()))));
     }).filter(Boolean);
     navEl.replaceChildren(indicatorPill, ...groups);
+    refreshQueueBadges();
     requestAnimationFrame(() => updateNavIndicator(true));
   } else {
     const items = navEl.querySelectorAll('.nav-item');
@@ -380,6 +417,7 @@ export async function route() {
   if (!r || !allowed(r)) r = findRoute('home');
   renderNav();
   refreshBell();
+  refreshQueueBadges();
   if (cleanup) { try { cleanup(); } catch (_) { /* ignore */ } cleanup = null; }
   const token = ++renderToken;
   mount(mainEl, h('div.loading', h('span.spinner'), t('common.loading')));
@@ -490,7 +528,7 @@ export function openPalette() {
 }
 
 const GROUP_ICON = {
-  products: 'pill', batches: 'layers', sales: 'receipt', customers: 'users', suppliers: 'truck', purchases: 'download', transfers: 'switch',
+  products: 'pill', batches: 'layers', sales: 'receipt', onlineOrders: 'globe', customerInquiries: 'mail', customers: 'users', suppliers: 'truck', purchases: 'download', transfers: 'switch',
   payments: 'wallet', adjustments: 'clipboard', users: 'user', branches: 'building',
 };
 

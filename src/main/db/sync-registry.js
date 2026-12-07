@@ -63,6 +63,11 @@ const SYNCED_TABLES = [
   { table: 'approval_requests', scope: 'branch', merge: 'lww' },
   // Phase 5: one-time join codes for a branch's new main computer
   { table: 'join_codes', scope: 'branch', merge: 'lww' },
+  // Phase 6: e-commerce online orders & batch reservations
+  { table: 'online_orders', scope: 'branch', merge: 'lww' },
+  { table: 'online_order_lines', scope: 'branch', merge: 'lww' },
+  { table: 'stock_reservations', scope: 'branch', merge: 'lww' },
+  { table: 'customer_inquiries', scope: 'branch', merge: 'lww' },
 ];
 
 // Append-only tables refuse UPDATE and DELETE at the database level, even for the app itself.

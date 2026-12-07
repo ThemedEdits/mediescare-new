@@ -30,6 +30,8 @@ const UNIQUE_RULES = {
   batch_status: [{ cols: ['branch_id', 'batch_id'], fix: 'merge' }],
   stock_take_lines: [{ cols: ['take_id', 'batch_id'], fix: 'merge' }],
   devices: [{ cols: ['branch_id', 'device_no'], fix: 'log' }],
+  online_orders: [{ cols: ['order_no'], fix: 'log' }, { cols: ['external_id'], fix: 'log' }],
+  customer_inquiries: [{ cols: ['inquiry_no'], fix: 'log' }, { cols: ['external_id'], fix: 'log' }],
 };
 
 const columnCache = new WeakMap();

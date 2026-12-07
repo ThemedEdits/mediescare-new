@@ -16,9 +16,16 @@ export async function render(page, { params }) {
   async function add(p, batchId = '') {
     const sel = await batchSelect(p.id, { includeExpired: true, status: 'in_stock', value: batchId });
     sel.options[0].textContent = t('labels.noBatch');
+    sel.style.width = '100%';
+    sel.style.minWidth = '0';
+    sel.style.maxWidth = '100%';
     const copies = numberInput({ min: 1, max: 500, value: 1, style: { width: '84px' } });
     const it = { product: p, sel, copies };
-    it.row = h('tr', h('td', p.label), h('td', sel), h('td', copies), h('td', h('button.btn.ghost.sm.icon-only', { type: 'button', 'aria-label': t('common.remove'), onclick: () => { items.splice(items.indexOf(it), 1); it.row.remove(); refresh(); } }, icon('x', 'sm'))));
+    it.row = h('tr',
+      h('td', { style: { wordBreak: 'break-word' } }, p.label),
+      h('td', { style: { minWidth: '0', maxWidth: '100%' } }, sel),
+      h('td', copies),
+      h('td', h('button.btn.ghost.sm.icon-only', { type: 'button', 'aria-label': t('common.remove'), onclick: () => { items.splice(items.indexOf(it), 1); it.row.remove(); refresh(); } }, icon('x', 'sm'))));
     for (const el of [sel, copies]) el.addEventListener('change', refresh);
     items.push(it);
     list.append(it.row);
@@ -57,9 +64,17 @@ export async function render(page, { params }) {
   });
   page.append(h('div.page-head', h('div', h('h1', t('labels.title')), h('p.sub', t('labels.sub'))), h('div.row', h('span.small.muted', t('labels.size')), sizeSel, pdfBtn, printBtn)));
   page.append(h('div.grid-2', { style: { alignItems: 'start' } },
-    h('div.card', h('div.card-body.stack', h('div.field', h('label', t('adjustments.addItem')), productPicker({ onPick: (p) => add(p) })),
-      h('table.data', h('thead', h('tr', h('th', t('products.name')), h('th', t('stock.batch')), h('th', t('labels.copies')), h('th', ''))), list),
-      h('p.small.muted', t('labels.hint')))),
+    h('div.card', { style: { overflow: 'visible' } },
+      h('div.card-body.stack',
+        h('div.field', h('label', t('adjustments.addItem')), productPicker({ onPick: (p) => add(p) })),
+        h('table.data', { style: { width: '100%', tableLayout: 'fixed' } },
+          h('thead', h('tr',
+            h('th', { style: { width: '26%' } }, t('products.name')),
+            h('th', { style: { width: 'auto' } }, t('stock.batch')),
+            h('th', { style: { width: '100px' } }, t('labels.copies')),
+            h('th', { style: { width: '36px' } }, ''))),
+          list),
+        h('p.small.muted', t('labels.hint')))),
     h('div.card', h('div.card-head', h('h2', t('labels.preview'))), h('div.card-body', preview))));
   refresh();
   if (params.productId) {
